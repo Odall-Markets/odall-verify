@@ -1,0 +1,26 @@
+{
+  "name": "odall-verify",
+  "version": "0.1.0",
+  "description": "Independent hardware, key and software verification for Odall Private",
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.1"
+  },
+  "bin": {
+    "odall-verify": "src/cli.mjs"
+  },
+  "files": [
+    "src",
+    "policy.json",
+    "NOTICE",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@phala/aci-verifier": "0.12.0",
+    "@trishool/verify": "0.1.3"
+  },
+  "license": "Apache-2.0"
+}

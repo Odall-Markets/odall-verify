@@ -1,0 +1,10 @@
+node_modules/
+*.tgz
+*.zip
+*.key
+.env*
+*.log
+*receipt*.json
+*session*.json
+*.pem
+.DS_Store

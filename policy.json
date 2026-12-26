@@ -1,0 +1,90 @@
+{
+  "model": "glm-5.4-abliterated-tee",
+  "modelRelease": "01a2a84e-bc3a-7f16-aad4-a82d79b8e03d",
+  "label": "GLM 5.4 Abliterated",
+  "box": "01a27ded-9431-7e12-bb6e-51675ccb590b",
+  "weights": "e239a8a359def23f315d5f5947f95c5be74b3c5bec9223a3133af69db587d5e2",
+  "revision": "b1b2e6d4ea044c2865f1efc2922043e5fe1bad07",
+  "kms": "3059301306072a8648ce3d020106082a8648ce3d03010703420004e8e325a477b0bf22800dc927a46c68638938d283fe73d1f9028eeac7028193f3470122193875f598b7addc503e534712ab437b4120776bbac32ddf8897f844ee",
+  "releases": [
+    {
+      "release": "box-2026.12.26.12",
+      "compose": "de349b098f3c0e6eeae18ae1d8a0dfec4d1b1a70b9c4069e2f32216578c9b1c1",
+      "manifest": "51a03bdf57c7c5b942f7c9f996f4f5887664aee2b8f0be5e7360489125134d60",
+      "os": {
+        "mrtd": "83baf004a06c83f6371d4d9e19c8bb1ead734ba7696e56d6b52271011394a6f24efecc27af3b5c1da41594dbfa706e97",
+        "rtmr0": "6051e080ac867e28ce37018ed20ebff3b1261b7a76ae3818117173b35508a701cc9d6bbfeab536788281f0648338ef99",
+        "rtmr1": "21d36d7a206505748362d8d6621add7d1ffd286f9f0621a9186f78f4cf83d7534453349f8ba88e4855e43c083628c33a",
+        "rtmr2": "d234c5ee806a40c0290470f72eba805ef56d002a03b671b663370d9567a4fde7e0e9b16860a12bf4c5bbafa75f5a85a6"
+      },
+      "images": [
+        {
+          "ref": "ghcr.io/trishoolai/trishool-agent@sha256:00a686c0232c01b5bf988559faabd9a23b9d2319ba5641179cc942568890d7f7",
+          "commit": "de7e825db014d9c6771452274773c1f484d965e0",
+          "dockerfile": "image/agent.Dockerfile",
+          "buildArgs": {}
+        },
+        {
+          "ref": "ghcr.io/trishoolai/trishool-engine@sha256:f38322697e73141ed9cb3173b70df414818341f30c99a09ad387a3a4bf8cdce4",
+          "commit": "de7e825db014d9c6771452274773c1f484d965e0",
+          "dockerfile": "image/engine.Dockerfile",
+          "buildArgs": {
+            "VLLM_IMAGE": "vllm/vllm-openai@sha256:bde579c2994540ae6b205f1fa139b0323893f207f5499236687dd7e4652e4238",
+            "HS_CPU_PATCH": "0",
+            "VLLM_VERSION": "0.1.dev26450+g3f71d086c",
+            "ENGINE_PROFILE": "glm54-tp4",
+            "GLM_LOOP_PATCH": "1"
+          }
+        },
+        {
+          "ref": "ghcr.io/trishoolai/trishool-training@sha256:1772d01d3837effea64d04e49543282b59cf14155aa542d858d752747ea5bb88",
+          "commit": "076ea4a2b1b839939a7da9e3d447fe6609854988",
+          "dockerfile": "image/training.Dockerfile",
+          "buildArgs": {
+            "ENGINE_IMAGE": "ghcr.io/trishoolai/trishool-engine@sha256:ef4e9720cb1cad2bd1ee1bc2239b5fecfc5d196bf2f45b9407246f506feca19c"
+          }
+        }
+      ]
+    },
+    {
+      "release": "box-2026.12.24.2",
+      "compose": "3d96e86af3bee324b4095ddfef01142d16c8c4958796f8e108a7635a6c88edc2",
+      "manifest": "446edb569e24c35ad04b1c795cfb453dd263a69a6892f66d1c377fa3a5defd22",
+      "os": {
+        "mrtd": "83baf004a06c83f6371d4d9e19c8bb1ead734ba7696e56d6b52271011394a6f24efecc27af3b5c1da41594dbfa706e97",
+        "rtmr0": "6051e080ac867e28ce37018ed20ebff3b1261b7a76ae3818117173b35508a701cc9d6bbfeab536788281f0648338ef99",
+        "rtmr1": "21d36d7a206505748362d8d6621add7d1ffd286f9f0621a9186f78f4cf83d7534453349f8ba88e4855e43c083628c33a",
+        "rtmr2": "d234c5ee806a40c0290470f72eba805ef56d002a03b671b663370d9567a4fde7e0e9b16860a12bf4c5bbafa75f5a85a6"
+      },
+      "images": [
+        {
+          "ref": "ghcr.io/trishoolai/trishool-agent@sha256:b5412f6322a8515ff3615f97fb32d92b878a13f1b5660a42cf990711725f7c19",
+          "commit": "efb1ca99de0c5f6470948a54e71664448596df57",
+          "dockerfile": "image/agent.Dockerfile",
+          "buildArgs": {}
+        },
+        {
+          "ref": "ghcr.io/trishoolai/trishool-engine@sha256:9b3adebc23ba252f674e1fa1184f3102b31702dda159010f54612958ab85d6ea",
+          "commit": "f0abcc2f534adc4629399ad64006b3aaba940206",
+          "dockerfile": "image/engine.Dockerfile",
+          "buildArgs": {
+            "VLLM_IMAGE": "vllm/vllm-openai@sha256:bde579c2994540ae6b205f1fa139b0323893f207f5499236687dd7e4652e4238",
+            "HS_CPU_PATCH": "0",
+            "VLLM_VERSION": "0.1.dev26450+g3f71d086c",
+            "ENGINE_PROFILE": "glm54-tp4",
+            "GLM_LOOP_PATCH": "1"
+          }
+        },
+        {
+          "ref": "ghcr.io/trishoolai/trishool-training@sha256:1772d01d3837effea64d04e49543282b59cf14155aa542d858d752747ea5bb88",
+          "commit": "076ea4a2b1b839939a7da9e3d447fe6609854988",
+          "dockerfile": "image/training.Dockerfile",
+          "buildArgs": {
+            "ENGINE_IMAGE": "ghcr.io/trishoolai/trishool-engine@sha256:ef4e9720cb1cad2bd1ee1bc2239b5fecfc5d196bf2f45b9407246f506feca19c"
+          }
+        }
+      ],
+      "legacyReceiptModel": "glm-5.3-alpha-uncensored-tee"
+    }
+  ]
+}
