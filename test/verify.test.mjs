@@ -92,9 +92,7 @@ test('weight root is order independent and rejects duplicate names',()=>{
   assert.throws(()=>root([a,a]));
 });
 
-test('valid signed receipt, modified receipt, wrong request, expiry and ambiguous JSON',async()=>{
-  const h = sha('fixture');
-  const pin = {...policy,...release,attestation:h,key:signer.public_key,start:10,end:40};
+function sampleReceipt(h){
   const r = {v:2,kind:'trishool-receipt',box:{attestation_id:h,server_id:policy.box,box_release_id:release.release},
     session_id:'sha256:'+h,key_id:signer.key_id,times:{received_at:11,first_token_at:12,finished_at:20},served_at:20,
     model:policy.model,model_release_id:policy.modelRelease,weights_root:policy.weights,weights_manifest_hash:'sha256:'+release.manifest,
@@ -102,6 +100,12 @@ test('valid signed receipt, modified receipt, wrong request, expiry and ambiguou
     endpoint:'/v1/e2e/chat/completions',served:{sealed:true,trust:'hardware'},req_sha256:h,resp_sha256:h,
     e2ee:{response_sealed:true,scheme:'mlkem768-hkdf-sha256-chacha20poly1305-gzip',e2ee_key_id:kem.key_id,
       request_blob_sha256:h,kem_ct_sha256:h,response_key_sha256:h}};
+  return r;
+}
+
+test('valid signed receipt, modified receipt, wrong request, expiry and ambiguous JSON',async()=>{
+  const h = sha('fixture'), r=sampleReceipt(h);
+  const pin = {...policy,...release,attestation:h,key:signer.public_key,start:10,end:40};
   r.signature = sign(null,jcsBytes(r),privateKey).toString('base64url');
   const text = JSON.stringify(r);
   assert.equal((await verifyReceipt(text,h,pin)).matched,true);
@@ -114,9 +118,89 @@ test('valid signed receipt, modified receipt, wrong request, expiry and ambiguou
 test('invalid CLI inputs fail without exposing file names or key values',()=>{
   for (const args of [['live','--key','secret-value'],['public','--key-file','secret-value'],
     ['receipt','secret-value'],['public','--source','--source'],['live']]) {
-    const r = spawnSync(process.execPath,['src/cli.mjs',...args,'--json'],{encoding:'utf8'});
+    const r = spawnSync(process.execPath,['src/cli.mjs',...args,'--json'],{encoding:'utf8',cwd:new URL('../',import.meta.url)});
     assert.equal(r.status,1);
     assert.equal(JSON.parse(r.stdout).ok,false);
     assert.doesNotMatch(r.stdout+r.stderr,/secret-value/);
   }
+});
+
+test('buyer verification separates fixtures, checks the original challenge and rejects altered evidence', async()=>{
+  const {buyerChallenge, verifyBuyerSession, verifyInlineReceipt}=await import('../src/verify.mjs');
+  const challenge={...buyerChallenge(),nonce};
+  const report=await fixture();
+  report.attestation.tee_type='fixture';
+  const session={synthetic:true,attestation:'fixture',attestation_id:report.attestation.report_data,
+    key:kem,signers:[signer],nonce,model:policy.model,expires:Date.now()+120000,
+    digest:report.workload_keyset_digest,evidence:{report,weights:{commit:policy.revision,
+      manifest_hash:release.manifest,merkle_root:policy.weights}}};
+  const verify=(s,c=challenge)=>verifyBuyerSession({session:s,challenge:c,fixture:true});
+  const proof=await verify(session);
+  assert.equal(proof.hardwareVerified,false);
+  await assert.rejects(verifyBuyerSession({session,challenge}));
+  await assert.rejects(verify(session,buyerChallenge()));
+  await assert.rejects(verify(session,{...challenge,wall:challenge.wall-200000}));
+  const other=buyerChallenge();
+  await assert.rejects(verify({...session,nonce:other.nonce},other));
+  for(const delta of [{expires:Date.now()+400000},{model:'other'},{attestation_id:sha('other')},
+    {key:{...kem,key_id:'substitute'}},{signers:[]},{digest:'other'},
+    {evidence:{report,weights:{...session.evidence.weights,commit:'other'}}}])
+    await assert.rejects(verify({...session,...delta}));
+  await assert.rejects(verifyInlineReceipt({text:'{}',fingerprint:nonce,session,proof:{...proof}}),/session mismatch/);
+});
+
+test('buyer transport accepts loopback only, never retries or downgrades',async t=>{
+  const {attestBuyer}=await import('../src/buyer.mjs');
+  const token='bm_'+'z'.repeat(43), base='http://127.0.0.1:9010/v1';
+  const request=t.mock.method(globalThis,'fetch',async (url,init)=>{
+    assert.equal(url,base+'/private/sessions');
+    assert.equal(init.redirect,'error');
+    const body=JSON.parse(init.body);
+    assert.deepEqual(Object.keys(body).sort(),['model','nonce','synthetic']);
+    assert.equal(body.synthetic,false);
+    assert.match(body.nonce,/^[a-f0-9]{64}$/);
+    return new Response('',{status:429});
+  });
+  await assert.rejects(attestBuyer({base:'https://example.org/v1',token}));
+  await assert.rejects(attestBuyer({base,token:'wrong'}));
+  await assert.rejects(attestBuyer({base,token}),/429/);
+  assert.equal(request.mock.callCount(),1);
+});
+
+test('a missing v2 digest requires a second signature for that exact receipt and keyset',async()=>{
+  const {buyerChallenge,verifyBuyerSession,verifyInlineReceipt}=await import('../src/verify.mjs');
+  const report=await fixture();
+  report.attestation.tee_type='fixture';
+  const id=report.attestation.report_data, now=Date.now();
+  const session={synthetic:true,attestation:'fixture',attestation_id:id,
+    key:kem,signers:[signer],nonce,model:policy.model,expires:now+120000,
+    digest:report.workload_keyset_digest,evidence:{report,weights:{commit:policy.revision,
+      manifest_hash:release.manifest,merkle_root:policy.weights}}};
+  const proof=await verifyBuyerSession({session,challenge:{...buyerChallenge(),nonce},fixture:true});
+  const signed=(r,encoding)=>({...r,signature:sign(null,jcsBytes(r),privateKey).toString(encoding)});
+  const r={...sampleReceipt(id),times:{received_at:now-3,first_token_at:now-2,finished_at:now},
+    served_at:now,workload_keyset_digest:null};
+  const args={session,proof,fingerprint:id,text:JSON.stringify(signed(r,'base64url'))};
+  const a={api_version:'aci/1',receipt_id:r.receipt_id,key_id:signer.key_id,
+    served_at:Math.floor((now-3)/1000),workload_keyset_digest:session.digest,
+    method:r.method,model:r.model,endpoint:r.endpoint,event_log:[
+      {type:'request.received',body_hash:'sha256:'+r.req_sha256},
+      {type:'trishool.answer',answer_sha256:r.resp_sha256},
+      {type:'trishool.box',server_id:r.box.server_id,attestation_id:id},
+      {type:'trishool.receipt_v2',receipt_id:r.receipt_id,receipt_sha256:sha(jcsBytes(JSON.parse(args.text)))}]};
+  for (const [i,k] of ['body_hash','answer_sha256','attestation_id','receipt_sha256'].entries()) {
+    const different=structuredClone(a);
+    different.event_log[i][k]='0'.repeat(64);
+    await assert.rejects(verifyInlineReceipt({...args,audit:signed(different,'hex')}));
+  }
+  for (const events of [[],a.event_log.slice(1),[...a.event_log,a.event_log[0]]])
+    await assert.rejects(verifyInlineReceipt({...args,audit:signed({...a,event_log:events},'hex')}));
+  const audit=signed(a,'hex');
+  assert.equal((await verifyInlineReceipt({...args,audit})).matched,true);
+  await assert.rejects(verifyInlineReceipt(args));
+  await assert.rejects(verifyInlineReceipt({...args,audit:{...audit,signature:'00'}}));
+  await assert.rejects(verifyInlineReceipt({...args,audit:signed({...a,receipt_id:'rcpt-wrong123456'},'hex')}));
+  await assert.rejects(verifyInlineReceipt({...args,audit:signed({...a,workload_keyset_digest:sha('other')},'hex')}));
+  const wrong=signed({...r,workload_keyset_digest:sha('wrong')},'base64url');
+  await assert.rejects(verifyInlineReceipt({...args,audit,text:JSON.stringify(wrong)}));
 });

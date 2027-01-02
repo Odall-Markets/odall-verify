@@ -4,9 +4,8 @@ Send a minimal synthetic reproduction to contact@useodall.com. Include the versi
 Node.js version, mode, and failing check. Keep API keys, customer receipts, tickets,
 session files, prompts and answers private. Never attach a full environment dump.
 
-Version 0.1 is a local review candidate. A failed or missing check is a reason to
-stop. Do not send sensitive inputs on the basis of a public snapshot or a previous
-receipt. Before using live keys, compare the exact session being used and check
+Stop if any required check fails or is missing. Avoid sensitive inputs
+when you have only a public snapshot or a previous receipt. Before using live keys, compare the exact session being used and check
 that the time window and release still match.
 
 Review policy changes independently. Require the software release, measurements,
